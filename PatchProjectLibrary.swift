@@ -417,3 +417,28 @@ enum PatchProjectLibrary {
         return result.isEmpty ? "Patch" : String(result)
     }
 }
+
+extension FileManager {
+    func recursiveFiles(in directory: URL, matchingExtension fileExtension: String) throws -> [URL] {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey]
+        guard let enumerator = enumerator(
+            at: directory,
+            includingPropertiesForKeys: keys,
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else {
+            return []
+        }
+
+        var files: [URL] = []
+        for case let url as URL in enumerator {
+            let values = try url.resourceValues(forKeys: Set(keys))
+            guard values.isRegularFile == true,
+                  values.isSymbolicLink != true,
+                  url.pathExtension.localizedCaseInsensitiveCompare(fileExtension) == .orderedSame else {
+                continue
+            }
+            files.append(url)
+        }
+        return files
+    }
+}
