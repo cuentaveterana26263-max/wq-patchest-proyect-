@@ -2,6 +2,85 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+enum AppTheme {
+    static let accent = Color.accentColor
+    static let pageInset: CGFloat = 16
+    static let emptyIconSize: CGFloat = 30
+}
+
+enum AudioFeedback {
+    static func play(isEnabled: Bool) {
+        let feedback = UINotificationFeedbackGenerator()
+        feedback.notificationOccurred(isEnabled ? .success : .warning)
+    }
+}
+
+struct FileDocumentPicker: UIViewControllerRepresentable {
+    let allowedContentTypes: [UTType]
+    let copiesSelectedDocument: Bool
+    let allowsMultipleSelection: Bool
+    let onSelection: (Result<[URL], Error>) -> Void
+    let onCancel: () -> Void
+
+    init(
+        allowedContentTypes: [UTType] = [.item],
+        copiesSelectedDocument: Bool = false,
+        allowsMultipleSelection: Bool,
+        onSelection: @escaping (Result<[URL], Error>) -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        self.allowedContentTypes = allowedContentTypes
+        self.copiesSelectedDocument = copiesSelectedDocument
+        self.allowsMultipleSelection = allowsMultipleSelection
+        self.onSelection = onSelection
+        self.onCancel = onCancel
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onSelection: onSelection, onCancel: onCancel)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: allowedContentTypes,
+            asCopy: copiesSelectedDocument
+        )
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = allowsMultipleSelection
+        picker.shouldShowFileExtensions = true
+        return picker
+    }
+
+    func updateUIViewController(
+        _ uiViewController: UIDocumentPickerViewController,
+        context: Context
+    ) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onSelection: (Result<[URL], Error>) -> Void
+        private let onCancel: () -> Void
+
+        init(
+            onSelection: @escaping (Result<[URL], Error>) -> Void,
+            onCancel: @escaping () -> Void
+        ) {
+            self.onSelection = onSelection
+            self.onCancel = onCancel
+        }
+
+        func documentPicker(
+            _ controller: UIDocumentPickerViewController,
+            didPickDocumentsAt urls: [URL]
+        ) {
+            onSelection(.success(urls))
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onCancel()
+        }
+    }
+}
+
 private enum PatchPackagePickerPolicy {
     static let packageType = UTType(filenameExtension: "3105") ?? .data
     static let allowedContentTypes: [UTType] = [packageType, .data]
