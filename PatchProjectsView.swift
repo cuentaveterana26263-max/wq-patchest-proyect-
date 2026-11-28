@@ -2,6 +2,69 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+struct AppLanguage {
+    private static let fallbackStrings = [
+        "common.cancel": "Cancel",
+        "common.done": "Done",
+        "common.failed": "Failed",
+        "common.ok": "OK",
+        "patch.add": "Add project",
+        "patch.edit": "Edit project",
+        "patch.empty_message": "Create a project or import a .3105 package.",
+        "patch.empty_title": "No projects yet",
+        "patch.import": "Import project",
+        "patch.new": "New project",
+        "patch.title": "External"
+    ]
+
+    func text(_ key: String) -> String {
+        let localized = WQLocalized(key)
+        if localized != key { return localized }
+        if let fallback = Self.fallbackStrings[key] { return fallback }
+        return (key.components(separatedBy: ".").last ?? key)
+            .replacingOccurrences(of: "_", with: " ")
+            .capitalized
+    }
+
+    func text(_ key: String, _ argument: Int64) -> String {
+        String(format: text(key), locale: Locale.current, argument)
+    }
+
+    func text(_ key: String, _ argument: String) -> String {
+        String(format: text(key), locale: Locale.current, argument)
+    }
+}
+
+private struct AppLanguageEnvironmentKey: EnvironmentKey {
+    static let defaultValue = AppLanguage()
+}
+
+extension EnvironmentValues {
+    var appLanguage: AppLanguage {
+        get { self[AppLanguageEnvironmentKey.self] }
+        set { self[AppLanguageEnvironmentKey.self] = newValue }
+    }
+}
+
+struct PatchProjectDraft {
+    let name: String
+    let bundleIdentifiers: [String]
+    let directories: [PatchDirectory]
+    let rules: [PatchRule]
+
+    init(
+        name: String,
+        bundleIdentifiers: [String] = [],
+        directories: [PatchDirectory] = [],
+        rules: [PatchRule] = []
+    ) {
+        self.name = name
+        self.bundleIdentifiers = bundleIdentifiers
+        self.directories = directories
+        self.rules = rules
+    }
+}
+
 enum AppTheme {
     static let accent = Color.accentColor
     static let pageInset: CGFloat = 16

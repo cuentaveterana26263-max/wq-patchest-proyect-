@@ -179,12 +179,12 @@ enum PatchProjectLibrary {
                     do {
                         _ = try PatchWorkspaceService.ensureWorkspace(for: project)
                     } catch {
-                        wq_log("%@", "patch: workspace unavailable for \(project.id.uuidString)")
+                        wq_log_message("patch: workspace unavailable for \(project.id.uuidString)")
                     }
                 }
                 items.append(item)
             } catch {
-                wq_log("%@", "patch: skipped invalid local package \(url.lastPathComponent)")
+                wq_log_message("patch: skipped invalid local package \(url.lastPathComponent)")
             }
         }
         return items.sorted {
@@ -315,7 +315,7 @@ enum PatchProjectLibrary {
         do {
             preloadedRoot = try preloadedRootURL(fileManager: fileManager)
         } catch {
-            wq_log("%@", "preload: failed to prepare preloaded cache — \(error.localizedDescription)")
+            wq_log_message("preload: failed to prepare preloaded cache — \(error.localizedDescription)")
             return
         }
 
@@ -325,7 +325,7 @@ enum PatchProjectLibrary {
             }
             try fileManager.createDirectory(at: preloadedRoot, withIntermediateDirectories: true)
         } catch {
-            wq_log("%@", "preload: failed to clear stale preloaded cache — \(error.localizedDescription)")
+            wq_log_message("preload: failed to clear stale preloaded cache — \(error.localizedDescription)")
         }
 
         var bundleURLs: [URL] = []
@@ -339,9 +339,9 @@ enum PatchProjectLibrary {
                 if let recursive = try? fileManager.recursiveFiles(in: preloadedRoot, matchingExtension: "3105") {
                     bundleURLs += recursive.filter { $0.path.contains("/Preloaded/") || $0.deletingLastPathComponent().lastPathComponent == "Preloaded" }
                 }
-                wq_log("%@", "preload: extracted bundled Preloaded.tendies archive into cache")
+                wq_log_message("preload: extracted bundled Preloaded.tendies archive into cache")
             } catch {
-                wq_log("%@", "preload: failed to extract bundled archive — \(error.localizedDescription)")
+                wq_log_message("preload: failed to extract bundled archive — \(error.localizedDescription)")
             }
         }
 
@@ -372,7 +372,7 @@ enum PatchProjectLibrary {
         }
 
         guard !bundleURLs.isEmpty else {
-            wq_log("%@", "preload: no bundled .3105 files found in app resources")
+            wq_log_message("preload: no bundled .3105 files found in app resources")
             return
         }
 
@@ -398,9 +398,9 @@ enum PatchProjectLibrary {
                     try fileManager.removeItem(at: destinationURL)
                 }
                 try fileManager.copyItem(at: sourceURL, to: destinationURL)
-                wq_log("%@", "preload: copied bundled package \(sourceURL.lastPathComponent) to cache as \(destinationURL.path)")
+                wq_log_message("preload: copied bundled package \(sourceURL.lastPathComponent) to cache as \(destinationURL.path)")
             } catch {
-                wq_log("%@", "preload: failed to copy \(sourceURL.lastPathComponent) — \(error.localizedDescription)")
+                wq_log_message("preload: failed to copy \(sourceURL.lastPathComponent) — \(error.localizedDescription)")
             }
         }
 
