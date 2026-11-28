@@ -2,6 +2,16 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+@MainActor
+@objc(WQExternalPatchViewFactory)
+final class WQExternalPatchViewFactory: NSObject {
+    @objc static func makeViewController() -> UIViewController {
+        let coordinator = PatchDraftCoordinator()
+        let view = PatchProjectsView().environmentObject(coordinator)
+        return UIHostingController(rootView: view)
+    }
+}
+
 struct AppLanguage {
     private static let fallbackStrings = [
         "common.cancel": "Cancel",
