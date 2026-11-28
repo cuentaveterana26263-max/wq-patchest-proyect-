@@ -309,7 +309,7 @@ enum PatchProjectLibrary {
     }
 
     static func ensurePreloadedPackagesInstalled(fileManager: FileManager = .default) {
-        guard let libraryRoot = try? packageRootURL(fileManager: fileManager) else { return }
+        guard (try? packageRootURL(fileManager: fileManager)) != nil else { return }
 
         let preloadedRoot: URL
         do {
@@ -378,7 +378,6 @@ enum PatchProjectLibrary {
 
         // Preserve folder structure inside the Preloaded resource directory when copying into cache.
         let uniqueBundleURLs = Dictionary(uniqueKeysWithValues: bundleURLs.map { ($0.path, $0) }).values
-        let bundleNames = Set(uniqueBundleURLs.map { $0.lastPathComponent })
 
         for sourceURL in uniqueBundleURLs.sorted(by: { $0.path < $1.path }) {
             // Compute relative path components after the "Preloaded" segment so we can recreate subfolders
