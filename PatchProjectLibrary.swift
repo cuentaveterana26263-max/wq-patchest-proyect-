@@ -19,6 +19,29 @@ struct PatchPasswordRequest: Identifiable {
     var id: UUID { summary.packageID }
 }
 
+private enum SecureZIPArchive {
+    static func extract(archiveURL: URL, destinationURL: URL) throws {
+        var errorText: NSString?
+        guard wq_zip_extract(
+            archiveURL.path,
+            destinationURL.path,
+            wq_archive_posix_io(),
+            512 * 1024 * 1024,
+            nil,
+            nil,
+            nil,
+            nil,
+            &errorText
+        ) else {
+            throw NSError(
+                domain: "SecureZIPArchive",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: errorText.map { $0 as String } ?? "ZIP extraction failed"]
+            )
+        }
+    }
+}
+
 enum PatchProjectLibrary {
     private static let installNamespaceKey = "PatchProjectLibrary.installNamespace"
 
@@ -156,12 +179,12 @@ enum PatchProjectLibrary {
                     do {
                         _ = try PatchWorkspaceService.ensureWorkspace(for: project)
                     } catch {
-                        log("patch: workspace unavailable for \(project.id.uuidString)")
+                        wq_log("%@", "patch: workspace unavailable for \(project.id.uuidString)")
                     }
                 }
                 items.append(item)
             } catch {
-                log("patch: skipped invalid local package \(url.lastPathComponent)")
+                wq_log("%@", "patch: skipped invalid local package \(url.lastPathComponent)")
             }
         }
         return items.sorted {
@@ -292,7 +315,7 @@ enum PatchProjectLibrary {
         do {
             preloadedRoot = try preloadedRootURL(fileManager: fileManager)
         } catch {
-            log("preload: failed to prepare preloaded cache — \(error.localizedDescription)")
+            wq_log("%@", "preload: failed to prepare preloaded cache — \(error.localizedDescription)")
             return
         }
 
@@ -302,7 +325,7 @@ enum PatchProjectLibrary {
             }
             try fileManager.createDirectory(at: preloadedRoot, withIntermediateDirectories: true)
         } catch {
-            log("preload: failed to clear stale preloaded cache — \(error.localizedDescription)")
+            wq_log("%@", "preload: failed to clear stale preloaded cache — \(error.localizedDescription)")
         }
 
         var bundleURLs: [URL] = []
@@ -316,9 +339,9 @@ enum PatchProjectLibrary {
                 if let recursive = try? fileManager.recursiveFiles(in: preloadedRoot, matchingExtension: "3105") {
                     bundleURLs += recursive.filter { $0.path.contains("/Preloaded/") || $0.deletingLastPathComponent().lastPathComponent == "Preloaded" }
                 }
-                log("preload: extracted bundled Preloaded.tendies archive into cache")
+                wq_log("%@", "preload: extracted bundled Preloaded.tendies archive into cache")
             } catch {
-                log("preload: failed to extract bundled archive — \(error.localizedDescription)")
+                wq_log("%@", "preload: failed to extract bundled archive — \(error.localizedDescription)")
             }
         }
 
@@ -349,7 +372,7 @@ enum PatchProjectLibrary {
         }
 
         guard !bundleURLs.isEmpty else {
-            log("preload: no bundled .3105 files found in app resources")
+            wq_log("%@", "preload: no bundled .3105 files found in app resources")
             return
         }
 
@@ -375,9 +398,9 @@ enum PatchProjectLibrary {
                     try fileManager.removeItem(at: destinationURL)
                 }
                 try fileManager.copyItem(at: sourceURL, to: destinationURL)
-                log("preload: copied bundled package \(sourceURL.lastPathComponent) to cache as \(destinationURL.path)")
+                wq_log("%@", "preload: copied bundled package \(sourceURL.lastPathComponent) to cache as \(destinationURL.path)")
             } catch {
-                log("preload: failed to copy \(sourceURL.lastPathComponent) — \(error.localizedDescription)")
+                wq_log("%@", "preload: failed to copy \(sourceURL.lastPathComponent) — \(error.localizedDescription)")
             }
         }
 
